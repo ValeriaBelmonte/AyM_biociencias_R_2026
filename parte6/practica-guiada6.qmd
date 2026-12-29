@@ -1,0 +1,373 @@
+---
+title: "Práctica Guiada 6"
+---
+
+## Propósito
+
+En las prácticas anteriores trabajamos con el conjunto de datos **Agrofood CO₂ Emission**: preparamos una base de América del Sur (Práctica 2), exploramos las emisiones provenientes de residuos de cultivos (Práctica 3) y ajustamos modelos de regresión lineal para Argentina y Brasil durante 2009–2020 (Práctica 4).
+
+En esta práctica aprenderemos a **comunicar esos análisis mediante un informe reproducible elaborado con Quarto**. Un documento reproducible integra datos, código, resultados e interpretaciones: cuando se vuelve a ejecutar, las tablas, los gráficos y los cálculos se actualizan a partir de los datos utilizados.
+
+**Al finalizar**, tendrás un archivo `.qmd` y un informe en Word que incluya una introducción, una descripción de los datos y métodos, resultados descriptivos y de regresión, conclusiones y referencias.
+
+::: callout-important
+## ¿Qué aprenderemos ahora?
+
+El énfasis de esta práctica está en **la elaboración del informe**: estructura de un documento académico, encabezado YAML, bloques de código, títulos y referencias cruzadas de tablas y figuras, texto interpretativo y generación del documento final. No es necesario repetir todas las actividades de las prácticas anteriores.
+:::
+
+## Actividad 1. Preparar el proyecto y crear el informe
+
+### Paso 1. Abrir el proyecto de RStudio
+
+1.  Abrí el proyecto `Analisis_agrofood.Rproj` utilizado en las prácticas anteriores.
+2.  Verificá que existan las carpetas `datos_transformados`, `scripts`, `informes` y `figuras`. Si falta alguna de las dos últimas, creala. La carpeta `figuras` se usará para guardar las imágenes en alta resolución.
+3.  Comprobá que estén los archivos `agro_sudamerica.csv` y `agro_regresion.csv` en `datos_transformados`.
+
+### Paso 2. Crear un documento Quarto
+
+1.  En RStudio seleccioná **File → New File → Quarto Document**.
+2.  Escribí un título para el informe, por ejemplo: *Evolución de las emisiones provenientes de residuos de cultivos en Argentina y Brasil*.
+3.  Guardá el documento en la carpeta `scripts` como `informe_agrofood.qmd`.
+4.  Eliminá el texto de ejemplo que aparece en el nuevo documento, pero conservá el encabezado YAML.
+
+### Paso 3. Configurar el encabezado YAML
+
+El **YAML** es el bloque ubicado al comienzo de un documento Quarto, delimitado por tres guiones (`---`). Permite definir su título, autor, formato de salida y otras opciones.
+
+Reemplazá el encabezado del informe por este ejemplo (completá tu nombre):
+
+``` yaml
+---
+title: "Evolución de las emisiones provenientes de residuos de cultivos en Argentina y Brasil"
+author: "Nombre y apellido"
+date: today
+lang: es
+format:
+  docx:
+    toc: true
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+```
+
+**¿Qué significa cada opción?** `title` establece el título; `author`, la autoría; `date: today` incorpora la fecha de generación; `lang: es` indica el idioma; `format: docx` genera un documento Word; `toc` incorpora un índice; `number-sections` numera las secciones. Las opciones de `execute` permiten ocultar el código y los mensajes técnicos en el documento final, **sin impedir que el código se ejecute**.
+
+**Pregunta 1.1.** ¿Por qué conviene ocultar el código en el informe destinado a lectores que quieren conocer los resultados? ¿Qué función cumple el archivo `.qmd` que conservamos?
+
+## Actividad 2. Organizar el informe
+
+Un informe académico puede contener las siguientes secciones:
+
+``` markdown
+# Introducción
+
+# Datos y metodología
+
+# Resultados
+
+## Análisis exploratorio
+
+## Modelos de regresión lineal
+
+# Discusión y conclusiones
+
+# Referencias
+```
+
+Copiá estos encabezados en `informe_agrofood.qmd`. En Markdown, un `#` indica un encabezado de nivel 1; dos `##`, un encabezado de nivel 2.
+
+**Pregunta 2.1.** ¿Cuál es la diferencia entre describir un resultado en la sección *Resultados* e interpretarlo en *Discusión y conclusiones*?
+
+## Actividad 3. Escribir la introducción
+
+En esta sección redactá brevemente el tema del informe, presentá la base **Agrofood CO₂ Emission** y explicá por qué resulta interesante estudiar las emisiones provenientes de residuos de cultivos en Argentina y Brasil.
+
+Podés utilizar como punto de partida la descripción de la fuente trabajada en las primeras prácticas; **no copies toda la descripción de la base**.
+
+Incluí un objetivo concreto. Por ejemplo:
+
+> Describir y comparar la evolución de las emisiones provenientes de residuos de cultivos en Argentina y Brasil, y estudiar su relación con el año mediante modelos de regresión lineal simple durante 2009–2020.
+
+**Pregunta 3.1.** ¿Ese objetivo distingue el análisis exploratorio del ajuste de los modelos de regresión? ¿Qué período corresponde a cada análisis?
+
+## Actividad 4. Incorporar datos y metodología
+
+### Preparar el código del informe
+
+En la sección *Datos y metodología*, insertá un bloque de R. La siguiente instrucción deja limpio el entorno de ejecución del informe. Tené presente que el **Render** de Quarto se ejecuta normalmente en una sesión nueva de R; por eso, los objetos deben generarse dentro del documento y no depender de lo que esté en el panel *Environment*.
+
+Crea un chunk y copia lo siguiente
+
+``` markdown
+
+#| label: preparar-datos
+#| include: false
+library(tidyverse)
+library(flextable)
+
+agro_sudamerica <- read_csv("../datos_transformados/agro_sudamerica.csv", show_col_types = FALSE)
+agro_regresion <- read_csv("../datos_transformados/agro_regresion.csv", show_col_types = FALSE)
+```
+
+**Importante:** este bloque es para copiarlo en el archivo del informe, no para ejecutarlo en esta guía. La opción `include: false` ejecuta el código, pero no muestra ni el código ni sus resultados en el documento final.
+
+### Paso 2. Describir los datos y los métodos
+
+Redactá un párrafo que indique la fuente de los datos, las variables de interés (`area`, `year`, `crop_residues`), los países estudiados y las herramientas estadísticas usadas. Aclarará que el análisis de regresión utiliza la selección de años **2009–2020** de la Práctica 4.
+
+**Pregunta 4.1.** ¿Por qué es importante indicar el período y las variables utilizadas para que otra persona pueda interpretar los resultados?
+
+## Actividad 5. Presentar resultados exploratorios
+
+### Construir una tabla de medidas resumen
+
+En la sección *Resultados → Análisis exploratorio*, crea un chunk e incorporá el siguiente bloque. Calcularemos nuevamente las medidas resumen para que la tabla se actualice automáticamente al generar el informe.
+
+``` markdown
+
+#| label: tbl-resumen
+#| tbl-cap: "Medidas resumen de las emisiones provenientes de residuos de cultivos en Argentina y Brasil"
+
+resumen_paises <- agro_sudamerica |>
+  filter(area %in% c("Argentina", "Brazil")) |>
+  group_by(area) |>
+  summarise(
+    n = sum(!is.na(crop_residues)),
+    media = mean(crop_residues, na.rm = TRUE),
+    mediana = median(crop_residues, na.rm = TRUE),
+    desvio = sd(crop_residues, na.rm = TRUE),
+    minimo = min(crop_residues, na.rm = TRUE),
+    maximo = max(crop_residues, na.rm = TRUE),
+    .groups = "drop"
+  )
+
+flextable(resumen_paises) |>
+  colformat_num(j = c("media", "mediana", "desvio", "minimo", "maximo"), digits = 2) |>
+  autofit()
+```
+
+**Para aprender Quarto:** `label: tbl-resumen` asigna un identificador único a la tabla y `tbl-cap` le agrega un título. En el texto del informe, escribí **`@tbl-resumen`** para insertar una referencia cruzada a la tabla. Quarto resolverá su numeración al generar el documento.
+
+Por ejemplo: *Como se observa en la @tbl-resumen, ...* (completá la interpretación con los resultados obtenidos).
+
+**Pregunta 5.1.** ¿Cuál de los dos países presenta mayor media? ¿Qué aporta el desvío estándar a la comparación?
+
+### Paso 2. Incorporar un gráfico de evolución temporal
+
+``` markdown
+
+#| label: fig-evolucion
+#| fig-cap: "Evolución temporal de las emisiones provenientes de residuos de cultivos en Argentina y Brasil"
+#| fig-width: 8
+#| fig-height: 4.5
+
+agro_sudamerica |>
+  filter(area %in% c("Argentina", "Brazil")) |>
+  ggplot(aes(x = year, y = crop_residues, color = area)) +
+  geom_line(linewidth = 0.8, na.rm = TRUE) +
+  geom_point(size = 1.2, na.rm = TRUE) +
+  labs(x = "Año", y = "Emisiones provenientes de residuos de cultivos", color = "País") +
+  theme_minimal()
+```
+
+El identificador `fig-evolucion` comienza con `fig-`, lo que permite hacer una referencia cruzada mediante **`@fig-evolucion`**. La opción `fig-cap` incorpora el título de la figura.
+
+Escribí un párrafo que comience: *En la @fig-evolucion se observa que ...*. Describí las tendencias sin afirmar relaciones causales a partir del gráfico.
+
+**Pregunta 5.2.** ¿Los dos países muestran comportamientos similares? ¿Se distinguen cambios de tendencia a lo largo del período estudiado?
+
+### Paso 3. Crear un diagrama de caja con `esquisse`
+
+Como vimos en la **Teoría 6** (*Del gráfico de cajas al informe: `esquisse`, PNG y Quarto*), ahora vamos a construir un gráfico con una herramienta visual, guardarlo como imagen de alta resolución y **después insertarlo en el informe**. A diferencia del gráfico de líneas del paso anterior, esta figura se incorporará desde un archivo PNG.
+
+1.  En RStudio, asegurate de tener cargado el objeto `agro_sudamerica`.
+2.  Abrí **Addins → esquisse → ggplot2 builder** y seleccioná `agro_sudamerica`.
+3.  Filtrá la variable `area` para conservar únicamente **Argentina** y **Brazil**.
+4.  Colocá `area` en el eje X y `crop_residues` en el eje Y. Seleccioná **boxplot** y ajustá las etiquetas y los colores si lo deseás.
+5.  En la pestaña **Code** de `esquisse`, copiá el código generado y pegalo en un **chunk de R del informe**. Asigná el gráfico a un objeto llamado `bp_arg_bra`.
+
+El código generado dependerá de las opciones seleccionadas. Como orientación, el resultado puede tener esta estructura (adaptalo al código obtenido con `esquisse`):
+
+```` markdown
+
+#| label: crear-boxplot
+#| include: false
+
+bp_arg_bra <- agro_sudamerica |>
+  filter(area %in% c("Argentina", "Brazil")) |>
+  ggplot(aes(x = area, y = crop_residues, fill = area)) +
+  geom_boxplot() +
+  labs(x = "País", y = "Emisiones provenientes de residuos de cultivos") +
+  theme_minimal() +
+  guides(fill = "none")
+````
+
+### Paso 4. Guardar el gráfico en la carpeta `figuras` a 300 ppi
+
+En el **siguiente chunk del informe**, guardá el objeto `bp_arg_bra` como archivo PNG. Como `informe_agrofood.qmd` está en `scripts` y `figuras` se encuentra en la carpeta principal del proyecto, usamos la ruta `../figuras/`.
+
+```` markdown
+#| label: guardar-boxplot
+#| include: false
+
+dir.create("../figuras", showWarnings = FALSE, recursive = TRUE)
+
+ggsave(
+  filename = "../figuras/bp_arg_bra.png",
+  plot = bp_arg_bra,
+  width = 16,
+  height = 10,
+  units = "cm",
+  dpi = 300,
+  bg = "white"
+)
+
+````
+
+`width` y `height` indican el tamaño físico; `dpi = 300` establece la resolución de salida en píxeles por pulgada. Con estas dimensiones, la imagen tendrá aproximadamente **1890 × 1181 píxeles**. Abrí el archivo `bp_arg_bra.png` en la carpeta `figuras` y comprobá que se lea correctamente.
+
+### Paso 5. Insertar la imagen en el informe y citarla
+
+Inmediatamente después de los chunks anteriores, insertá este código **Markdown, fuera de un chunk de R**:
+
+``` markdown
+![Distribución de las emisiones provenientes de residuos de cultivos en Argentina y Brasil.](../figuras/bp_arg_bra.png){#fig-cajas-agrofood width="85%"}
+```
+
+El identificador `fig-cajas-agrofood` permite que Quarto numere la imagen automáticamente. Escribí a continuación un párrafo que haga referencia a ella, por ejemplo:
+
+``` markdown
+En la @fig-cajas-agrofood se compara la distribución de las emisiones
+provenientes de residuos de cultivos en Argentina y Brasil.
+```
+
+**Importante para la reproducibilidad:** no alcanza con pegar un PNG existente. Al mantener en el `.qmd` el código obtenido con `esquisse` y la instrucción `ggsave()`, el gráfico se **vuelve a generar cada vez que renderizás el informe**, antes de insertarse como imagen. Los chunks `include: false` se ejecutan aunque no se muestren en Word.
+
+**Pregunta 5.3.** ¿Qué información aporta el diagrama de caja que no se observa con tanta facilidad en el gráfico de líneas? ¿Qué diferencia hay entre incorporar una imagen guardada previamente y generarla automáticamente durante el renderizado?
+
+## Actividad 6. Presentar los modelos de regresión lineal
+
+En la Práctica 4 ajustamos modelos de regresión lineal simple para Argentina y Brasil, considerando `crop_residues` como variable respuesta y `year` como variable explicativa, durante **2009–2020**.
+
+### Paso 1. Ajustar nuevamente los modelos dentro del informe
+
+``` markdown
+
+#| label: ajustar-modelos
+#| include: false
+
+datos_argentina <- agro_regresion |> filter(area == "Argentina")
+datos_brasil <- agro_regresion |> filter(area == "Brazil")
+
+modelo_argentina <- lm(crop_residues ~ year, data = datos_argentina)
+modelo_brasil <- lm(crop_residues ~ year, data = datos_brasil)
+```
+
+Estos modelos se calculan al generar el informe, aunque su código no aparezca en Word. De esta manera, las estimaciones no se copian manualmente desde la consola.
+
+### Paso 2. Crear una tabla con resultados de los modelos
+
+```` markdown
+#| label: tbl-modelos
+#| tbl-cap: "Pendientes estimadas y coeficientes de determinación de los modelos lineales"
+
+resultados_modelos <- tibble(
+  pais = c("Argentina", "Brasil"),
+  pendiente = c(coef(modelo_argentina)[["year"]],
+                coef(modelo_brasil)[["year"]]),
+  r_cuadrado = c(summary(modelo_argentina)$r.squared,
+                 summary(modelo_brasil)$r.squared),
+  valor_p_pendiente = c(coef(summary(modelo_argentina))["year", "Pr(>|t|)"],
+                       coef(summary(modelo_brasil))["year", "Pr(>|t|)"])
+)
+
+flextable(resultados_modelos) |>
+  colformat_num(j = c("pendiente", "r_cuadrado"), digits = 3) |>
+  colformat_num(j = "valor_p_pendiente", digits = 4) |>
+  autofit()
+```
+````
+
+Escribí un párrafo que se refiera a la **`@tbl-modelos`** e interprete el signo y el tamaño de la pendiente, su significación estadística y el coeficiente de determinación de cada modelo. Recordá que **no se puede concluir causalidad** a partir de estas regresiones.
+
+### Paso 3. Mostrar el ajuste de los modelos
+
+```` markdown
+#| label: fig-regresiones
+#| fig-cap: "Relación entre el año y las emisiones provenientes de residuos de cultivos, con rectas de regresión por país (2009–2020)"
+#| fig-width: 8
+#| fig-height: 4.5
+
+agro_regresion |>
+  ggplot(aes(x = year, y = crop_residues)) +
+  geom_point(na.rm = TRUE) +
+  geom_smooth(method = "lm", se = FALSE, na.rm = TRUE) +
+  facet_wrap(~ area, scales = "free_y") +
+  labs(x = "Año", y = "Emisiones provenientes de residuos de cultivos") +
+  theme_minimal()
+```
+````
+
+**Pregunta 6.1.** ¿Qué aporta la figura respecto de la tabla de resultados? ¿Qué aspectos de la validación de los modelos realizada en la Práctica 4 deberían mencionarse en el informe?
+
+## Actividad 7. Redactar la discusión y las conclusiones
+
+A partir de las tablas, los gráficos y las estimaciones, redactá **dos o tres párrafos propios** que respondan al objetivo del informe.
+
+- Sintetizá las semejanzas y diferencias entre Argentina y Brasil.
+- Indicá qué permiten afirmar los resultados de la regresión y qué no permiten afirmar.
+- Comentá si los diagnósticos del modelo realizados en la Práctica 4 aconsejan interpretar sus resultados con cautela.
+- Identificá al menos una limitación del estudio.
+
+::: callout-tip
+## Para recordar
+
+Una conclusión no consiste en copiar números. Se trata de responder la pregunta del estudio utilizando los resultados obtenidos. Evitá presentar como causa lo que el análisis solamente describe como asociación.
+:::
+
+## Actividad 8. Citas y referencias bibliográficas
+
+Un informe académico debe identificar la procedencia de los datos y de las herramientas utilizadas. Para ello, Quarto admite citas en el texto y bibliografías automáticas.
+
+### Paso 1. Crear el archivo de referencias
+
+1.  Creá un archivo de texto llamado `referencias.bib` en la carpeta `scripts`.
+2.  Incorporá referencias bibliográficas en formato **BibTeX**, por ejemplo las correspondientes al conjunto de datos Agrofood CO₂ Emission y a los paquetes utilizados. Recuperá los datos bibliográficos verificados y las referencias trabajadas en las prácticas anteriores.
+3.  En el YAML de `informe_agrofood.qmd`, agregá esta línea al mismo nivel que `title` y `format`:
+
+``` yaml
+bibliography: referencias.bib
+```
+
+### Paso 2. Citar dentro del documento
+
+Usá la clave de una referencia que realmente exista en `referencias.bib`. Por ejemplo, si la entrada tiene la clave `lobello`, escribí `@lobello` en el texto. Para una cita entre paréntesis, escribí `[@lobello]`.
+
+No es necesario escribir a mano toda la lista de referencias: Quarto la genera al renderizar el documento. El encabezado `# Referencias` sirve para ubicar esa sección al final.
+
+**Pregunta 8.1.** ¿Qué ventaja tiene mantener las referencias bibliográficas en un archivo `.bib` en lugar de escribirlas manualmente?
+
+## Actividad 9. Generar y revisar el informe en Word
+
+1.  Guardá `informe_agrofood.qmd`.
+2.  Hacé clic en **Render** en RStudio.
+3.  Abrí el archivo Word generado y revisá el índice, los títulos, las tablas, las figuras y las referencias cruzadas.
+4.  Verificá que no aparezcan bloques de código ni mensajes técnicos innecesarios.
+5.  Comprobá que todas las interpretaciones se correspondan con los resultados y que las referencias se generen correctamente.
+6.  Guardá el informe final en la carpeta `informes`. Conservá también el archivo `.qmd`, el `.bib` y los datos que permiten regenerarlo.
+
+**Pregunta 9.1.** Si se modificaran los datos de entrada y se volviera a generar el documento, ¿qué partes del informe se actualizarían automáticamente? ¿Qué partes habría que revisar manualmente?
+
+::: callout-important
+## Resultado de la práctica
+
+El producto final es un **informe reproducible en Word** acompañado de su archivo fuente `.qmd`, las referencias bibliográficas y los datos utilizados. Las tablas, figuras y estimaciones se generan desde R, mientras que la interpretación requiere una revisión crítica de quien realiza el análisis.
+:::
+
+## ¿Qué aprendimos en esta práctica?
+
+Aprendimos a elaborar un informe académico reproducible con Quarto, integrando los análisis estadísticos realizados en prácticas anteriores con la escritura de un documento científico. Organizamos secciones, configuramos el YAML, incorporamos tablas y gráficos con títulos y referencias cruzadas, utilizamos bibliografía en formato BibTeX y generamos una versión final en Word. También reconocimos que **reproducibilidad** no significa solamente ejecutar código: implica documentar los datos y métodos, conservar los archivos necesarios e interpretar responsablemente los resultados.

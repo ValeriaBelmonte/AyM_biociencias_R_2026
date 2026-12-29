@@ -16,7 +16,7 @@ Un archivo `.qmd` tiene tres partes:
 
 1.  **Encabezado YAML:** entre dos líneas `---`, con el título, el autor, la fecha y el formato de salida.
 2.  **Texto:** escrito en Markdown.
-3.  **Chunks de código:** bloques ```` ```r ```` que se ejecutan al renderizar.
+3.  **Chunks de código:** bloques que comienzan con tres acentos graves y `{r}` (por ejemplo, ```` ```{r} ````). El código se ejecuta al renderizar. Un bloque ```` ```r ```` sin llaves solo muestra el código.
 
 ``` yaml
 ---
@@ -43,6 +43,28 @@ Un mismo documento puede generar distintos formatos. Se elige en el encabezado, 
 
 Para renderizar, en RStudio se usa el botón **Render**, o desde la terminal `quarto render informe.qmd`.
 
+## Índice y numeración de secciones
+
+Para facilitar la navegación en informes extensos, Quarto permite generar automáticamente un índice de contenidos y numerar las secciones del documento.
+
+``` yaml
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+  docx:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+```
+
+- `toc: true`: genera automáticamente el índice de contenidos.
+- `toc-depth: 3`: incluye hasta tres niveles de encabezados.
+- `number-sections: true`: numera automáticamente las secciones y subsecciones.
+
+Estas opciones también se pueden configurar para PDF. El índice y la numeración se actualizan al renderizar el documento.
+
 # Opciones de los chunks
 
 Las opciones se escriben al inicio del chunk, con `#|`. Las más usadas en un informe son:
@@ -50,6 +72,8 @@ Las opciones se escriben al inicio del chunk, con `#|`. Las más usadas en un in
 | Opción | Efecto | Ejemplo |
 |------------------------|------------------------|------------------------|
 | `echo: false` | Oculta el código y muestra solo la salida | Informes para el lector final |
+| `output: false` | Ejecuta el código, pero oculta sus resultados | Cálculos intermedios |
+| `include: false` | Ejecuta el código, pero no muestra el código ni sus salidas | Preparación de datos y carga de paquetes |
 | `eval: false` | No ejecuta el código | Mostrar código que no debe correr |
 | `warning: false` | Oculta las advertencias | Después de revisarlas |
 | `message: false` | Oculta los mensajes de carga de paquetes | Carga de librerías |
@@ -59,7 +83,7 @@ Las opciones se escriben al inicio del chunk, con `#|`. Las más usadas en un in
 
 Un ejemplo completo:
 
-``` r
+```{r}
 #| label: fig-boxplot
 #| fig-cap: "Índice de roña según tratamiento"
 #| echo: true
@@ -81,23 +105,78 @@ ggplot(datos, aes(x = trt, y = inf, fill = trt)) +
 
 Si el chunk tiene `label: fig-...` o `label: tbl-...` y una leyenda, Quarto lo numera automáticamente, y en el texto se lo puede citar con `@fig-...`. Así, si cambia el orden de las figuras, las referencias se actualizan solas.
 
-Por ejemplo, en el texto escribimos "En la @fig-boxplot se observa que el testigo tiene un índice más alto".
+Por ejemplo, en el texto del archivo `.qmd` escribimos:
+
+``` markdown
+En la @fig-boxplot se observa la distribución del índice de roña por tratamiento.
+```
+
+Al renderizar: en la @fig-boxplot se observa la distribución del índice de roña por tratamiento.
 
 Las referencias para tablas siguen la misma lógica, con prefijo `tbl-`.
 
+Por ejemplo, a partir de los datos generados en el chunk anterior, calculamos la media del índice de roña para cada tratamiento y presentamos los resultados en una tabla numerada:
+
+```` markdown
+#| label: tbl-resumen
+#| tbl-cap: "Medias del índice de roña por tratamiento"
+#| echo: false
+
+resumen <- aggregate(inf ~ trt, data = datos, FUN = mean)
+knitr::kable(resumen, digits = 2,
+             col.names = c("Tratamiento", "Media del índice de roña"))
+```
+````
+
+```{r}
+#| label: tbl-resumen
+#| tbl-cap: "Medias del índice de roña por tratamiento"
+#| echo: false
+
+resumen <- aggregate(inf ~ trt, data = datos, FUN = mean)
+knitr::kable(resumen, digits = 2,
+             col.names = c("Tratamiento", "Media del índice de roña"))
+```
+
+Para citar la tabla, escribimos fuera del chunk:
+
+``` markdown
+En la @tbl-resumen se presentan las medias del índice de roña para cada tratamiento.
+```
+
+Al renderizar: en la @tbl-resumen se presentan las medias del índice de roña para cada tratamiento.
+
 # Texto dinámico: valores dentro de la oración
 
-Se pueden insertar resultados calculados directamente en el texto con código entre comillas invertidas y la letra `r`:
+Quarto permite incorporar resultados calculados con R directamente dentro de una oración. Esto se denomina **código R en línea (*inline code*)**.
 
-> La media del testigo es `r round(mean(datos$inf[datos$trt == "Testigo"]), 1)` y la del azufre es `r round(mean(datos$inf[datos$trt == "Azufre"]), 1)`.
+Para escribirlo, debemos colocar la letra `r`, seguida de una expresión de R, **entre dos acentos graves (backticks)**.
 
-Al renderizar, esas partes se reemplazan por los valores calculados. Si los datos cambian, el número se actualiza solo. Esto evita el error típico de copiar un valor a mano.
+La sintaxis es:
+
+```{=html}
+<pre><code>&#96;r expresión_de_R&#96;</code></pre>
+```
+
+Por ejemplo, escribimos en el archivo `.qmd`:
+
+```{=html}
+<pre><code>La media del testigo es &#96;r round(mean(datos$inf[datos$trt == "Testigo"]), 1)&#96; y la del azufre es &#96;r round(mean(datos$inf[datos$trt == "Azufre"]), 1)&#96;.</code></pre>
+```
+
+Al renderizar el documento, Quarto **ejecuta las expresiones y reemplaza el código por los valores calculados**.
+
+Por ejemplo, el resultado en este documento es: la media del testigo es `r round(mean(datos$inf[datos$trt == "Testigo"]), 1)` y la del azufre es `r round(mean(datos$inf[datos$trt == "Azufre"]), 1)`.
+
+De esta manera, si cambian los datos, los resultados incluidos en el texto se actualizan automáticamente sin necesidad de modificarlos manualmente.
+
+**Importante:** los acentos graves deben escribirse antes de la letra `r` y después de la expresión. No se utilizan comillas simples (`'`) ni apóstrofos.
 
 # Tablas
 
-Las tablas con formato (encabezados, colores, celdas combinadas, exportación a Word) se explican en un documento aparte: [Tablas con flextable](../explicaciones%20extras/flextable.qmd).
+Las tablas con formato (encabezados, colores, celdas combinadas, exportación a Word) se explican en un documento aparte: [Explicación de flextable](../explicaciones%20extras/flextable.qmd)
 
-Para una tabla simple se puede usar `knitr::kable()`, que funciona en HTML y PDF.
+Para una tabla simple se puede usar `knitr::kable()`, como en el ejemplo de referencias cruzadas, en HTML, Word y PDF.
 
 # Formato del texto
 
@@ -126,13 +205,119 @@ Para que tenga número y pueda citarse con `@fig-...`, conviene insertarla en un
 knitr::include_graphics("imagenes/logo.png")
 ```
 
-## Índice
+También se puede insertar desde **Visual → Insert → Figure/Image**. Si se desea citar la figura, asignarle un identificador que comience con `fig-`.
 
-El índice se activa en el encabezado YAML con `toc: true`. Opciones útiles:
+### Incorporación de gráficos de alta resolución en un informe Quarto
 
-- `toc-depth: 3`: incluye hasta los encabezados de tercer nivel.
-- `toc-title: "Índice"`: cambia el título.
-- `number-sections: true`: numera las secciones.
+En un informe reproducible podemos incorporar gráficos generados con R, guardarlos como archivos de imagen y utilizarlos en documentos Word, HTML o PDF.
+
+A continuación, se presenta un procedimiento general para crear un gráfico con `esquisse`, guardarlo en formato PNG con una resolución de **300 ppi** e insertarlo en un documento Quarto.
+
+#### Paso 1. Crear el gráfico con `esquisse`
+
+Abrí `esquisse` desde RStudio y seleccioná el conjunto de datos con el que estás trabajando.
+
+1.  Elegí las variables que querés representar.
+2.  Seleccioná el tipo de gráfico (cajas, dispersión, barras, líneas, etc.).
+3.  Personalizá los títulos, las etiquetas y los colores.
+4.  Copiá el código de `ggplot2` generado por `esquisse`.
+
+Pegá el código en tu documento `.qmd` y asigná el gráfico a un objeto de R.
+
+Por ejemplo, para un gráfico de cajas:
+
+``` r
+library(ggplot2)
+
+mi_grafico <- ggplot(datos, aes(x = grupo, y = variable)) +
+  geom_boxplot() +
+  labs(
+    x = "Grupo",
+    y = "Variable de respuesta"
+  ) +
+  theme_minimal()
+```
+
+En este ejemplo, `datos`, `grupo` y `variable` son nombres ilustrativos que deben reemplazarse por los correspondientes al análisis.
+
+#### Paso 2. Guardar el gráfico como imagen PNG
+
+La función `ggsave()` permite exportar un gráfico de `ggplot2` y controlar sus dimensiones, formato y resolución.
+
+Primero, creamos una carpeta para almacenar las imágenes:
+
+```{r}
+dir.create("figuras", showWarnings = FALSE)
+```
+
+Luego, guardamos el gráfico:
+
+``` r
+ggsave(
+  filename = "figuras/mi_grafico.png",
+  plot = mi_grafico,
+  width = 16,
+  height = 10,
+  units = "cm",
+  dpi = 300,
+  bg = "white"
+)
+```
+
+**Argumentos principales de `ggsave()`:**
+
+- `filename`: nombre y ubicación del archivo.
+- `plot`: objeto que contiene el gráfico.
+- `width` y `height`: dimensiones de la imagen.
+- `units`: unidad de medida utilizada.
+- `dpi`: resolución en puntos por pulgada.
+- `bg`: color de fondo.
+
+En este ejemplo, la imagen se guarda con una resolución de **300 ppi**, adecuada para su incorporación en informes académicos y documentos destinados a impresión.
+
+#### Paso 3. Insertar la imagen en Quarto
+
+Una vez generado el archivo PNG, podemos incorporarlo al documento mediante Markdown o desde el editor Visual de RStudio.
+
+**Opción A. Desde Markdown**
+
+Escribí la siguiente instrucción fuera de un bloque de código R:
+
+``` markdown
+![Título descriptivo del gráfico.](figuras/mi_grafico.png){#fig-mi-grafico width="85%"}
+```
+
+- El texto entre corchetes es el título de la figura.
+- La ruta entre paréntesis indica la ubicación de la imagen.
+- `#fig-mi-grafico` es el identificador que permite referenciarla.
+- `width="85%"` establece su ancho relativo dentro del documento.
+
+**Opción B. Desde el editor Visual**
+
+1.  Seleccioná **Visual** en RStudio.
+2.  Ubicá el cursor donde querés insertar la imagen.
+3.  Seleccioná **Insert → Figure/Image**.
+4.  Buscá el archivo PNG.
+5.  Incorporá un título descriptivo y un identificador para la figura.
+
+#### Paso 4. Referenciar la figura en el texto
+
+Quarto permite numerar las figuras automáticamente y hacer referencias cruzadas.
+
+Por ejemplo:
+
+``` markdown
+La @fig-mi-grafico muestra la distribución de la variable
+de respuesta en los grupos estudiados.
+```
+
+Al generar el documento, Quarto reemplaza la referencia por el número correspondiente a la figura.
+
+De esta manera, si agregamos o cambiamos el orden de las figuras, su numeración se actualiza automáticamente.
+
+> **Importante:** la ruta utilizada para guardar e insertar la imagen depende de la ubicación del documento `.qmd`. Si se encuentra en una subcarpeta del proyecto, puede ser necesario utilizar rutas relativas como `../figuras/`.
+
+> **Reproducibilidad:** para que el proceso sea reproducible, el código que genera el gráfico y el que guarda la imagen deben formar parte del documento `.qmd` o ejecutarse desde él, antes de incorporar la figura. Así, al volver a generar el informe, la imagen puede actualizarse automáticamente a partir de los datos.
 
 ## Salto de página
 
@@ -169,17 +354,105 @@ La tipografía se define en el encabezado YAML, según el formato de salida:
 
 La escritura de fórmulas en LaTeX se explica en un documento aparte: [Fórmulas en LaTeX con Quarto](../explicaciones%20extras/formulas_latex.qmd).
 
-# Citas y bibliografía
+# Editor Visual: escribir y dar formato al informe
 
-Quarto genera la bibliografía a partir de un archivo `.bib` (por ejemplo, exportado desde Zotero):
+RStudio ofrece dos modos para editar archivos `.qmd`:
+
+- **Source:** permite escribir directamente Markdown, YAML y código.
+- **Visual:** permite editar el contenido viendo una presentación similar a la del informe final. Desde sus menús se pueden insertar títulos, tablas, imágenes, enlaces, citas y referencias cruzadas sin memorizar toda la sintaxis.
+
+Se puede alternar entre **Source** y **Visual** desde la parte superior del editor. El documento sigue siendo un archivo `.qmd` en ambos casos: **Visual no reemplaza a Quarto**, sino que facilita su edición.
+
+**Ejercicio en clase:** pasá a Visual, escribí un subtítulo, aplicá negrita a una palabra y volvé a Source para observar el Markdown generado.
+
+# Citas y referencias bibliográficas
+
+Quarto permite **citar fuentes en el texto y generar automáticamente la lista de referencias**. Para ello utiliza un archivo bibliográfico, generalmente con extensión `.bib` (BibTeX), y un identificador único para cada referencia.
+
+## Insertar la primera cita con Visual
+
+1.  Abrí el informe `.qmd` en RStudio y seleccioná **Visual**.
+2.  Ubicá el cursor en el lugar donde querés incorporar la cita.
+3.  Elegí **Insert → Citation** (o el comando de cita de la barra de herramientas).
+4.  Buscá o seleccioná la publicación y hacé clic en **Insert**.
+5.  Si todavía no existe una bibliografía asociada al documento, el editor ofrece crear **`references.bib`**. Aceptá la creación.
+
+El editor suele guardar el archivo `references.bib` **junto al `.qmd` que estás editando** y añade al YAML la opción:
 
 ``` yaml
-bibliography: referencias.bib
+bibliography: references.bib
 ```
 
-En el texto se cita con el identificador de la referencia: `[@cochran1957]` produce una cita entre paréntesis, y `@cochran1957` una cita narrativa. Quarto arma la lista de referencias al final del documento.
+Si elegís otra ubicación, la ruta debe ser **relativa al archivo `.qmd`**. Por ejemplo, si el informe está en la carpeta principal del proyecto y el archivo bibliográfico en `bibliografia/`, escribiríamos `bibliography: bibliografia/references.bib`.
 
-# Estructura de un informe
+> **Importante:** `references.bib` no es el listado final de referencias: es la base de datos bibliográfica que Quarto utiliza para construirlo al renderizar. La primera inserción puede crear ese archivo de manera automática; revisá el YAML para verificar que quedó vinculado.
+
+## Agregar referencias desde un DOI
+
+1.  En **Visual**, seleccioná **Insert → Citation**.
+2.  Elegí **From DOI** y pegá el identificador DOI de una publicación científica.
+3.  Buscá la publicación, comprobá autores, año y título, e insertala.
+4.  Verificá que la nueva entrada se haya incorporado a `references.bib`.
+
+Un DOI identifica una publicación; no debe confundirse con la clave de cita que Quarto asigna a la entrada bibliográfica.
+
+## Agregar referencias desde Zotero
+
+1.  Tené Zotero instalado y configurado con tu biblioteca bibliográfica.
+2.  En **Visual → Insert → Citation**, elegí **My Library** (o la biblioteca de Zotero disponible).
+3.  Buscá el trabajo por título o autor y seleccioná la referencia.
+4.  Insertá la cita y comprobá su registro en `references.bib`.
+
+Si la biblioteca no aparece, revisá la integración con Zotero y las opciones de citas de RStudio. No es necesario copiar manualmente la referencia desde un procesador de texto.
+
+## Citar los paquetes utilizados en R
+
+Los paquetes de R también pueden tener una referencia recomendada por sus autores. En la consola de R ejecutá, por ejemplo:
+
+``` r
+citation("ggplot2")
+```
+
+También podés consultar `citation("dplyr")`, `citation("flextable")` o `citation("esquisse")`. La salida indica la referencia sugerida y, en muchos casos, permite consultar su versión BibTeX:
+
+``` r
+toBibtex(citation("ggplot2"))
+```
+
+Para incorporarla, podés buscar la publicación indicada mediante DOI en **Insert → Citation**, o copiar la entrada BibTeX al archivo `references.bib` y luego citarla desde Visual. **No hace falta generar un segundo archivo `.bib`** para este ejercicio.
+
+## Cómo citar una o varias publicaciones
+
+En el editor Source, Quarto usa el símbolo `@` seguido de la **clave bibliográfica** almacenada en `references.bib`. Las claves siguientes son ejemplos y deben reemplazarse por las de tu archivo.
+
+| Tipo de cita | En el `.qmd` | Resultado aproximado con APA |
+|------------------------|------------------------|------------------------|
+| Narrativa | `@wickham2016` | Wickham (2016) |
+| Parentética | `[@wickham2016]` | (Wickham, 2016) |
+| Dos publicaciones distintas juntas | `[@wickham2016; @otro2020]` | (Otro, 2020; Wickham, 2016) |
+
+**Dos referencias distintas se separan con punto y coma (`;`), no con coma.** Quarto se ocupa del orden de las referencias según el estilo elegido.
+
+Si **un mismo trabajo tiene dos autores**, se inserta **una sola cita**: sus dos autores ya están registrados en la entrada bibliográfica. Con APA 7, por ejemplo, una referencia de García y López publicada en 2022 aparece como **García y López (2022)** en cita narrativa y **(García & López, 2022)** en cita parentética. No escribimos dos claves para representar a los dos autores de una misma publicación.
+
+## Estilo bibliográfico APA 7
+
+El archivo `.bib` almacena los datos de las publicaciones, mientras que un estilo `.csl` controla **cómo se ven** las citas y la bibliografía. Si el curso utiliza un archivo `apa.csl` guardado junto al informe, el YAML podría contener:
+
+``` yaml
+---
+title: "Informe Agrofood"
+format: docx
+bibliography: references.bib
+csl: apa.csl
+---
+```
+
+Si el estilo `apa.csl` está en otra carpeta, ajustá la ruta. No hace falta copiar manualmente las referencias al final del Word: Quarto genera la lista al renderizar.
+
+**Comprobación final:** insertá una cita por DOI y otra desde Zotero; verificá `references.bib`, las claves de las citas y la bibliografía del informe Word.
+
+# Estructura de un informe/trabajo
 
 Para un informe de análisis de datos, una estructura habitual es:
 
@@ -189,7 +462,7 @@ Para un informe de análisis de datos, una estructura habitual es:
 4.  **Discusión:** qué significan los resultados, sus limitaciones y comparaciones con otros estudios.
 5.  **Conclusiones y referencias.**
 
-Los gráficos y tablas van con `echo: false` en la mayoría de los casos, para que el lector vea el resultado y no el código. El código se puede dejar disponible con `code-fold: true`, que lo oculta en un bloque plegable.
+Los gráficos y tablas van con `echo: false` en la mayoría de los casos, para que el lector vea el resultado y no el código. En informes HTML, el código se puede dejar disponible con `code-fold: true`, que lo muestra en un bloque desplegable; esta opción no produce el mismo efecto en Word.
 
 # Parámetros
 
@@ -204,7 +477,7 @@ Y en el código se usan con `params$area`, por ejemplo para filtrar los datos. A
 
 # Buenas prácticas
 
-- **Un informe, un archivo:** el texto, el código y las figuras deben estar en el mismo documento, salvo datos grandes.
+- **Informe autocontenido en su lógica:** el `.qmd` debe conservar el texto y los pasos necesarios para volver a producir tablas y figuras; los datos y archivos auxiliares pueden estar organizados en carpetas del proyecto.
 - **Rutas relativas:** los datos se leen con rutas relativas al documento, para que funcione en otra computadora.
 - **Semilla fija:** si hay simulaciones o muestreos, usar `set.seed()` para que los resultados se repitan.
 - **Revisar las advertencias:** antes de ocultarlas con `warning: false`, conviene leerlas.
@@ -215,5 +488,7 @@ Y en el código se usan con `params$area`, por ejemplo para filtrar los datos. A
 - Quarto integra texto, código y resultados en un documento que se actualiza al renderizar.
 - El encabezado YAML define el título, el formato y las opciones generales.
 - Los chunks `{r}` ejecutan el código, y las opciones `#|` controlan qué se muestra.
-- Las referencias cruzadas (`@fig-`, `@tbl-`) y el texto dinámico (`r...`) evitan errores de numeración y de transcripción de valores.
-- Con `flextable` y `docx`, las tablas pasan a Word con el formato del informe.
+- Las referencias cruzadas (`@fig-`, `@tbl-`) y el código R en línea evitan errores de numeración y de transcripción de valores.
+- Con `flextable` y `docx`, las tablas se integran en el documento Word.
+- Con Visual podemos insertar citas desde DOI o Zotero y Quarto genera las referencias a partir de `references.bib`.
+- Un PNG a 300 ppi puede generarse desde el código y luego insertarse como figura numerada.
